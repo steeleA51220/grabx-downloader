@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobKind {
+  video
+  audio
+  image
+  zip
+}
+
+enum JobStatus {
+  queued
+  preparing
+  downloading
+  processing
+  ready
+  failed
+  expired
+}
+
+model Platform {
+  id            String       @id @default(uuid())
+  slug          String       @unique
+  name          String
+  enabled       Boolean      @default(true)
+  supportsVideo Boolean      @default(true)
+  supportsImage Boolean      @default(false)
+  maxHeight     Int          @default(1080)
+  notes         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  jobs          Job[]
+  mediaCaches   MediaCache[]
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  ipHash     String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @updatedAt
+  jobs       Job[]
+
+  @@index([ipHash])
+}
+
+model MediaCache {
+  id          String   @id @default(uuid())
+  urlHash     String   @unique
+  platformId  String
+  platform    Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+  title       String
+  durationSec Int      @default(0)
+  thumbnailUrl String?
+  formatsJson Json
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([urlHash])
+}
+
+model Job {
+  id           String    @id @default(uuid())
+  sessionId    String
+  session      Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  platformId   String?
+  platform     Platform? @relation(fields: [platformId], references: [id], onDelete: SetNull)
+  sourceUrl    String
+  urlHash      String
+  kind         JobKind   @default(video)
+  videoQuality String?
+  audioQuality String?
+  container    String?
+  status       JobStatus @default(queued)
+  progress     Int       @default(0)
+  errorCode    String?
+  storageKey   String?
+  sizeBytes    BigInt?
+  resolution   String?
+  createdAt    DateTime  @default(now())
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  expiresAt    DateTime?
+
+  @@index([sessionId, createdAt(sort: Desc)])
+  @@index([status])
+}
+
+model RateEvent {
+  id        String   @id @default(uuid())
+  ipHash    String
+  endpoint  String
+  createdAt DateTime @default(now())
+
+  @@index([ipHash, createdAt(sort: Desc)])
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  jobId     String?
+  url       String
+  issue     String
+  createdAt DateTime @default(now())
+  resolved  Boolean  @default(false)
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         String   @default("superadmin")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
