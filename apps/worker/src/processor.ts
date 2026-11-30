@@ -14,6 +14,24 @@ const minioClient = new Minio.Client({
   secretKey: process.env.S3_SECRET_KEY || "minioadmin",
 });
 
+export async function ensureStorageBucket(): Promise<void> {
+  for (let attempt = 1; attempt <= 20; attempt++) {
+    try {
+      const exists = await minioClient.bucketExists(S3_BUCKET);
+      if (!exists) {
+        await minioClient.makeBucket(S3_BUCKET, "us-east-1");
+        console.log(`[Storage] Bucket '${S3_BUCKET}' created successfully.`);
+      } else {
+        console.log(`[Storage] Bucket '${S3_BUCKET}' is ready.`);
+      }
+      return;
+    } catch (err: any) {
+      console.log(`[Storage] Waiting for object storage (attempt ${attempt}/20)...`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+}
+
 export interface MediaJobData {
   jobId: string;
   sourceUrl: string;

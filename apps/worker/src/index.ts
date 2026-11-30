@@ -1,12 +1,17 @@
 import { Worker } from "bullmq";
 import Redis from "ioredis";
-import { processJob, MediaJobData } from "./processor";
+import { processJob, MediaJobData, ensureStorageBucket } from "./processor";
 import { startRetentionCron } from "./retention-cron";
 
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
 const concurrency = parseInt(process.env.WORKER_CONCURRENCY || "5", 10);
 
 console.log("🚀 Starting GrabX Media Processing Worker...");
+
+// Initialize bucket
+ensureStorageBucket().catch((err) => {
+  console.warn("Storage initialization warning:", err);
+});
 
 const connection = new Redis(REDIS_URL, {
   maxRetriesPerRequest: null,
