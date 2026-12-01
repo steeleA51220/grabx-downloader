@@ -3,6 +3,8 @@ import { prisma } from "@grabx/database";
 import { apiError } from "@/lib/errors";
 import { getAdminFromRequest } from "@/lib/admin-auth";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   const admin = getAdminFromRequest(req);
   if (!admin) {

@@ -3,6 +3,8 @@ import { prisma } from "@grabx/database";
 import { apiError } from "@/lib/errors";
 import { getPresignedDownloadUrl } from "@/lib/storage";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }

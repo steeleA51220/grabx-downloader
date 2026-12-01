@@ -11,6 +11,10 @@ export function getRedisClient(): Redis {
     redisClient = new Redis(REDIS_URL, {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
+      lazyConnect: true,
+    });
+    redisClient.on("error", (err) => {
+      console.warn("[Redis] Client error:", err.message);
     });
   }
   return redisClient;
@@ -47,7 +51,12 @@ export interface JobPayload {
 
 export async function enqueueJob(payload: JobPayload): Promise<void> {
   const queue = getJobQueue();
-  await queue.add("process-media", payload, {
-    jobId: payload.jobId,
-  });
+  await Promise.race([
+    queue.add("process-media", payload, {
+      jobId: payload.jobId,
+    }),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Redis queue timeout")), 3000)
+    ),
+  ]);
 }

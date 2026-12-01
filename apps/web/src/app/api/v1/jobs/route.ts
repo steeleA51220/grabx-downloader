@@ -8,6 +8,8 @@ import { resolveMediaUrl } from "@/lib/extractors";
 import { enqueueJob } from "@/lib/queue";
 import { hashUrl } from "@/lib/ssrf";
 
+export const dynamic = "force-dynamic";
+
 const createJobSchema = z.object({
   url: z.string().url("A valid URL is required"),
   videoQuality: z.string().default("Auto"),

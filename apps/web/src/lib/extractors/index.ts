@@ -1,4 +1,4 @@
-import { prisma } from "@grabx/database";
+import { prisma, Prisma } from "@grabx/database";
 import { checkIsDrmProtected } from "./drm-guard";
 import { isYouTubeUrl, resolveYouTube } from "./youtube";
 import { isInstagramUrl, resolveInstagram, resolveInstagramImages } from "./instagram";
@@ -109,17 +109,21 @@ export async function resolveMediaUrl(url: string): Promise<ResolvedResult> {
 
   // 6. Save in MediaCache (expire in 2 hours)
   const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const formatsPayload: Prisma.InputJsonValue = JSON.parse(
+    JSON.stringify({
+      availableVideoQualities: info.availableVideoQualities,
+      availableAudioQualities: info.availableAudioQualities,
+      formats: info.formats,
+    })
+  );
+
   await prisma.mediaCache.upsert({
     where: { urlHash },
     update: {
       title: info.title,
       durationSec: info.durationSec,
       thumbnailUrl: info.thumbnailUrl,
-      formatsJson: {
-        availableVideoQualities: info.availableVideoQualities,
-        availableAudioQualities: info.availableAudioQualities,
-        formats: info.formats,
-      },
+      formatsJson: formatsPayload,
       expiresAt,
     },
     create: {
@@ -128,14 +132,10 @@ export async function resolveMediaUrl(url: string): Promise<ResolvedResult> {
       title: info.title,
       durationSec: info.durationSec,
       thumbnailUrl: info.thumbnailUrl,
-      formatsJson: {
-        availableVideoQualities: info.availableVideoQualities,
-        availableAudioQualities: info.availableAudioQualities,
-        formats: info.formats,
-      },
+      formatsJson: formatsPayload,
       expiresAt,
     },
-  }).catch((err) => console.warn("Failed to cache media metadata:", err));
+  }).catch((err: unknown) => console.warn("Failed to cache media metadata:", err));
 
   return { mediaInfo: info, urlHash };
 }

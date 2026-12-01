@@ -2,6 +2,7 @@ FROM node:20-bookworm-slim
 
 # Install system dependencies: python3, ffmpeg, curl for yt-dlp
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssl \
     python3 \
     ffmpeg \
     curl \

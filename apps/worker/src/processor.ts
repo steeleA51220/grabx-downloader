@@ -104,7 +104,7 @@ export async function processJob(jobData: MediaJobData): Promise<void> {
       let stderrTail: string[] = [];
       const child = spawn("yt-dlp", args, { timeout: 120000 });
 
-      child.stdout.on("data", (chunk) => {
+      child.stdout.on("data", (chunk: Buffer) => {
         const text = chunk.toString();
         const progressMatch = text.match(/(\d+(?:\.\d+)?)%/);
         if (progressMatch) {
@@ -116,7 +116,7 @@ export async function processJob(jobData: MediaJobData): Promise<void> {
         }
       });
 
-      child.stderr.on("data", (chunk) => {
+      child.stderr.on("data", (chunk: Buffer) => {
         const lines = chunk.toString().split("\n").filter(Boolean);
         stderrTail.push(...lines);
         if (stderrTail.length > 10) {
@@ -124,8 +124,8 @@ export async function processJob(jobData: MediaJobData): Promise<void> {
         }
       });
 
-      child.on("error", (err) => reject(err));
-      child.on("close", (code) => {
+      child.on("error", (err: Error) => reject(err));
+      child.on("close", (code: number | null) => {
         if (code !== 0) {
           const reason = stderrTail.join(" ");
           return reject(new Error(reason || `yt-dlp exited with status code ${code}`));

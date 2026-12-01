@@ -4,6 +4,8 @@ import { apiError } from "@/lib/errors";
 import { getOrCreateSession } from "@/lib/session";
 import { getPresignedDownloadUrl } from "@/lib/storage";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }

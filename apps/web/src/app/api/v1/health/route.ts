@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@grabx/database";
 import { getRedisClient } from "@/lib/queue";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const health: Record<string, any> = {
     ok: true,
@@ -32,7 +34,10 @@ export async function GET() {
 
   try {
     const redis = getRedisClient();
-    await redis.ping();
+    await Promise.race([
+      redis.ping(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Redis ping timeout")), 2000)),
+    ]);
     health.services.redis = "ok";
   } catch {
     health.services.redis = "simulated_or_down";
